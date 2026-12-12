@@ -1,8 +1,8 @@
 name: Delete the merged branch
 
 # A pull request leaves its branch behind when it merges, and those branches pile up. This removes
-# one as soon as it merges. The three branches the project keeps are never removed: stable, staging
-# and nightly are places of their own, not a change waiting to land.
+# one as soon as it merges. The branch the project keeps is never removed: stable is a place of its
+# own, not a change waiting to land.
 #
 # A pull request from a fork is left alone: its branch is not in this repository, and the token here
 # could not delete it anyway.
@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      !contains(fromJSON('["stable", "staging", "nightly"]'), github.event.pull_request.head.ref)
+      !contains(fromJSON('["stable"]'), github.event.pull_request.head.ref)
     runs-on: ubuntu-latest
     steps:
       - name: Delete the branch
