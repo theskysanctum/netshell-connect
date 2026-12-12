@@ -1,0 +1,39 @@
+name: Delete the merged branch
+
+# A pull request leaves its branch behind when it merges, and those branches pile up. This removes
+# one as soon as it merges. The three branches the project keeps are never removed: stable, staging
+# and nightly are places of their own, not a change waiting to land.
+#
+# A pull request from a fork is left alone: its branch is not in this repository, and the token here
+# could not delete it anyway.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  delete-branch:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(fromJSON('["stable", "staging", "nightly"]'), github.event.pull_request.head.ref)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BRANCH" ]; then
+            echo 'The pull request names no branch, so there is nothing to delete.'
+            exit 0
+          fi
+          # The branch may already be gone; that is the wanted end state either way.
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" \
+            && echo "Deleted $BRANCH" \
+            || echo "$BRANCH was already gone."

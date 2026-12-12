@@ -14,7 +14,7 @@ NetShell's Settings → Devices pane shows two QR codes. "Get the app" points at
 here:
 
 ```
-https://github.com/theskysanctum/NetConnect/releases/latest/download/netconnect.apk
+https://github.com/theskysanctum/netshell-connect/releases/latest/download/netconnect.apk
 ```
 
 "Pair this phone" then opens the freshly installed app with the computer's address and pairing code
@@ -41,14 +41,16 @@ per-user SDK location. The APK lands in `android/netconnect.apk`.
 
 ## Releasing
 
-```sh
-git tag v1.1.0
-git push origin v1.1.0
-```
+Nothing is tagged by hand and nothing is built on one machine. Every commit that lands on `stable`
+builds the app in the `APK` workflow and publishes it as that run's release, tagged `build-<run>`,
+with `netconnect.apk` attached. Because the shell's QR encodes
+`releases/latest/download/netconnect.apk`, phones pick up a new build without the shell changing at
+all, and the website's download button reads the same release.
 
-The `Release` workflow builds the app on Ubuntu with JDK 17 and attaches `netconnect.apk` to the
-tag's release. Because the shell's QR encodes `releases/latest/download/netconnect.apk`, phones pick
-up a new build without the shell changing at all.
+The branches follow NetShell's rules. `stable` is the only branch that publishes, and it takes a
+pull request with the `apk` check green; `nightly` and `staging` build the app to prove it still
+compiles from them, and publish nothing. A merged pull request deletes its own branch, and only the
+newest three builds are kept.
 
 ## Signing
 
