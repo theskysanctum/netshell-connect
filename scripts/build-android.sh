@@ -59,18 +59,29 @@ echo "resources"
   "$OUT/res.zip"
 
 echo "java"
+# The QR reader is a jar beside the sources, so the class path carries android/libs. The
+# separator belongs to the system, and the build runs on Windows and on Linux.
+SEP=":"
+if [ -n "$EXE" ]; then SEP=";"; fi
+JARS=""
+for jar in android/libs/*.jar; do
+  [ -e "$jar" ] || continue
+  JARS="$JARS$SEP$jar"
+done
 # shellcheck disable=SC2046
-javac -nowarn -Xlint:-options -source 11 -target 11 -classpath "$PLATFORM" -d "$OUT/classes" \
+javac -nowarn -Xlint:-options -source 11 -target 11 -classpath "$PLATFORM$JARS" -d "$OUT/classes" \
   $(find android/src "$OUT/gen" -name '*.java')
 
 echo "dex"
+# The jars are inputs, not just a class path: their own classes have to be in the dex too.
 # shellcheck disable=SC2046
 java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --lib "$PLATFORM" --min-api 24 --output "$OUT/dex" \
-  $(find "$OUT/classes" -name '*.class')
+  $(find "$OUT/classes" -name '*.class') android/libs/*.jar
 
 echo "package"
 cp "$OUT/base.apk" "$OUT/unsigned.apk"
-(cd "$OUT" && jar uf unsigned.apk -C dex classes.dex)
+# One dex or several: d8 splits when the classes outgrow the first one.
+(cd "$OUT/dex" && jar uf ../unsigned.apk .)
 "$BT/zipalign$EXE" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
 # One key, kept beside the project so a rebuild installs over the previous app instead of beside it.

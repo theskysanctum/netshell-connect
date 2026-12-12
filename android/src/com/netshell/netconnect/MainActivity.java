@@ -4,9 +4,10 @@ package com.netshell.netconnect;
 // allowed to talk cleartext to a LAN address, which is what makes this possible without a
 // certificate; the page itself is the same one the phone's browser opens.
 //
-// The first run asks for the computer's address (the pairing screen lives in the page). If the
-// computer cannot be reached — a new IP after a router restart, or NetShell not running — the
-// address screen comes back with the old address filled in.
+// The first run offers three ways to reach the computer, because typing an address is the tedious
+// one: find it on the network (Discovery), scan the QR code the computer draws, or type the address
+// by hand. If the computer cannot be reached — a new IP after a router restart, or NetShell not
+// running — the setup screen comes back with the old address already in the field.
 
 import android.app.Activity;
 import android.content.Intent;
@@ -29,13 +30,17 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.util.List;
 
 public class MainActivity extends Activity {
   // Shared with NotificationRelay: where the computer is, and the token it posts notifications with.
   static final String PREFS = "netconnect";
   static final String ADDRESS = "address";
   static final String TOKEN = "token";
+  private static final int SCAN = 9;
   private static final int BACKGROUND = 0xFF0F1012;
   private static final int INK = 0xFFF2F3F5;
   private static final int MUTED = 0xFF9AA2AD;
@@ -55,7 +60,7 @@ public class MainActivity extends Activity {
     if (openFromIntent(getIntent())) return;
 
     String saved = prefs().getString(ADDRESS, "");
-    if (saved.isEmpty()) showSetup(getString(R.string.default_address), "");
+    if (saved.isEmpty()) showSetup(getString(R.string.default_address), "", false);
     else open(saved);
   }
 
@@ -63,6 +68,10 @@ public class MainActivity extends Activity {
   private boolean openFromIntent(Intent intent) {
     Uri data = intent == null ? null : intent.getData();
     if (data == null || !"netconnect".equals(data.getScheme())) return false;
+    return openPairLink(data);
+  }
+
+  private boolean openPairLink(Uri data) {
     String address = tidy(data.getQueryParameter("address"));
     if (address.isEmpty()) return false;
     remember(address);
@@ -79,6 +88,30 @@ public class MainActivity extends Activity {
     openFromIntent(intent);
   }
 
+  /**
+   * Whatever a scanned code said: a pairing link from the computer, a plain address, or something
+   * this app has no use for, which comes back to the setup screen with a sentence saying so.
+   */
+  private void openFromLink(String raw) {
+    String text = raw == null ? "" : raw.trim();
+    Uri data = Uri.parse(text);
+    if ("netconnect".equals(data.getScheme()) && openPairLink(data)) return;
+    String address = tidy(text);
+    if (address.startsWith("http://") || address.startsWith("https://")) {
+      remember(address);
+      open(address);
+      return;
+    }
+    showSetup(getString(R.string.default_address), getString(R.string.not_a_code), true);
+  }
+
+  @Override
+  protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    if (request != SCAN || result != RESULT_OK || data == null) return;
+    openFromLink(data.getStringExtra(QrScanActivity.EXTRA_TEXT));
+  }
+
   private SharedPreferences prefs() {
     return getSharedPreferences(PREFS, MODE_PRIVATE);
   }
@@ -92,7 +125,7 @@ public class MainActivity extends Activity {
   }
 
   private String tidy(String input) {
-    String address = input.trim();
+    String address = input == null ? "" : input.trim();
     if (address.isEmpty()) return "";
     if (!address.startsWith("http://") && !address.startsWith("https://")) address = "http://" + address;
     if (!address.endsWith("/")) address = address + "/";
@@ -122,7 +155,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-              if (request.isForMainFrame()) showSetup(current, getString(R.string.unreachable));
+              if (request.isForMainFrame()) showSetup(current, getString(R.string.unreachable), true);
             }
           });
     }
@@ -131,7 +164,12 @@ public class MainActivity extends Activity {
     web.loadUrl(address);
   }
 
-  private void showSetup(String prefill, String message) {
+  /**
+   * The way in, three of them: find the computer on this Wi-Fi, scan the code the computer draws, or
+   * type the address. Discovery and the code are offered first; the field is one press away so it is
+   * still there on a network that will not pass broadcasts.
+   */
+  private void showSetup(String prefill, String message, boolean manualOpen) {
     LinearLayout column = new LinearLayout(this);
     column.setOrientation(LinearLayout.VERTICAL);
     column.setBackgroundColor(BACKGROUND);
@@ -151,12 +189,58 @@ public class MainActivity extends Activity {
     hint.setPadding(0, dp(12), 0, dp(4));
     column.addView(hint);
 
-    final EditText field = new EditText(this);
-    field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-    field.setText(prefill);
-    field.setTextColor(INK);
-    field.setSingleLine(true);
-    column.addView(field);
+    final LinearLayout results = new LinearLayout(this);
+    results.setOrientation(LinearLayout.VERTICAL);
+    final TextView looking = new TextView(this);
+    looking.setText(R.string.looking);
+    looking.setTextColor(MUTED);
+    looking.setTextSize(13);
+    looking.setPadding(0, dp(8), 0, 0);
+    looking.setVisibility(View.GONE);
+
+    Button find = new Button(this);
+    find.setText(R.string.find_computer);
+    find.setOnClickListener(
+        new View.OnClickListener() {
+          @Override
+          public void onClick(View view) {
+            // The search waits for answers from the network, so it never runs on the UI thread.
+            looking.setVisibility(View.VISIBLE);
+            results.removeAllViews();
+            find.setEnabled(false);
+            new Thread(
+                    new Runnable() {
+                      @Override
+                      public void run() {
+                        final List<Discovery.Found> found = Discovery.find();
+                        runOnUiThread(
+                            new Runnable() {
+                              @Override
+                              public void run() {
+                                find.setEnabled(true);
+                                looking.setVisibility(View.GONE);
+                                showFound(results, found);
+                              }
+                            });
+                      }
+                    })
+                .start();
+          }
+        });
+    column.addView(find, blockParams());
+
+    Button scan = new Button(this);
+    scan.setText(R.string.scan_qr);
+    scan.setOnClickListener(
+        new View.OnClickListener() {
+          @Override
+          public void onClick(View view) {
+            startActivityForResult(new Intent(MainActivity.this, QrScanActivity.class), SCAN);
+          }
+        });
+    column.addView(scan, blockParams());
+    column.addView(looking);
+    column.addView(results);
 
     if (message != null && !message.isEmpty()) {
       TextView note = new TextView(this);
@@ -167,11 +251,42 @@ public class MainActivity extends Activity {
       column.addView(note);
     }
 
+    final LinearLayout manual = buildManual(prefill);
+    manual.setVisibility(manualOpen ? View.VISIBLE : View.GONE);
+
+    Button type = new Button(this);
+    type.setText(R.string.type_address);
+    type.setOnClickListener(
+        new View.OnClickListener() {
+          @Override
+          public void onClick(View view) {
+            manual.setVisibility(manual.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+          }
+        });
+    column.addView(type, blockParams());
+    column.addView(manual);
+
+    // A short phone is still a phone: the whole screen scrolls rather than losing its lowest button.
+    ScrollView scroller = new ScrollView(this);
+    scroller.setBackgroundColor(BACKGROUND);
+    scroller.addView(column);
+    setContentView(scroller);
+  }
+
+  // The address field and its button, kept together so the setup screen can show or hide them.
+  private LinearLayout buildManual(String prefill) {
+    LinearLayout block = new LinearLayout(this);
+    block.setOrientation(LinearLayout.VERTICAL);
+
+    final EditText field = new EditText(this);
+    field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+    field.setText(prefill);
+    field.setTextColor(INK);
+    field.setSingleLine(true);
+    block.addView(field);
+
     Button connect = new Button(this);
     connect.setText(R.string.connect);
-    LinearLayout.LayoutParams params =
-        new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-    params.topMargin = dp(12);
     connect.setOnClickListener(
         new View.OnClickListener() {
           @Override
@@ -182,9 +297,40 @@ public class MainActivity extends Activity {
             open(address);
           }
         });
-    column.addView(connect, params);
+    block.addView(connect, blockParams());
+    return block;
+  }
 
-    setContentView(column);
+  // Each computer that answered becomes one button: its name, then the address it answered from.
+  private void showFound(LinearLayout results, List<Discovery.Found> found) {
+    if (found.isEmpty()) {
+      TextView none = new TextView(this);
+      none.setText(R.string.no_computers);
+      none.setTextColor(MUTED);
+      none.setTextSize(13);
+      none.setPadding(0, dp(8), 0, 0);
+      results.addView(none);
+      return;
+    }
+    for (final Discovery.Found entry : found) {
+      Button row = new Button(this);
+      row.setAllCaps(false);
+      row.setText(entry.name + "\n" + entry.address);
+      row.setOnClickListener(
+          new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+              remember(entry.address);
+              open(entry.address);
+            }
+          });
+      results.addView(row, blockParams());
+    }
+  }
+
+  private LinearLayout.LayoutParams blockParams() {
+    return new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
   }
 
   /** What the page may ask the app itself for. Runs off the UI thread, so UI work is posted. */

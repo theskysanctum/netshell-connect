@@ -23,6 +23,12 @@ already filled in.
 Android asks once whether to install an app from this source. The app talks cleartext to a LAN
 address only, which `android/res/xml/network_security_config.xml` allows and nothing else.
 
+The first run offers three ways in. **Find my computer** sends one UDP probe to the Wi-Fi and
+lists every NetShell that answers (port 8786, `NETSHELL-CONNECT/1`; the answer carries the
+name and the web port, never a secret). **Scan the QR code** reads the code the computer draws
+with the phone camera. **Type the address instead** keeps the field for a network that will not
+pass broadcasts. The pairing screen itself lives in the page.
+
 ## Building
 
 ```sh
