@@ -3,14 +3,11 @@ name: APK
 # Every commit on stable builds the app and puts it on the releases page, so the download there is
 # always the current app rather than something hand-built on one machine.
 #
-# Nightly and staging build the app too, to prove it still compiles from those branches, but they
-# publish nothing: only a commit that has landed on stable may become the download.
-#
 # Pull requests build the app too, and publish nothing: stable requires this job (the check is
 # called "apk") before a pull request may merge.
 on:
   push:
-    branches: [stable, nightly, staging]
+    branches: [stable]
   pull_request:
     branches: [stable]
   workflow_dispatch:

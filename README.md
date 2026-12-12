@@ -47,10 +47,9 @@ with `netconnect.apk` attached. Because the shell's QR encodes
 `releases/latest/download/netconnect.apk`, phones pick up a new build without the shell changing at
 all, and the website's download button reads the same release.
 
-The branches follow NetShell's rules. `stable` is the only branch that publishes, and it takes a
-pull request with the `apk` check green; `nightly` and `staging` build the app to prove it still
-compiles from them, and publish nothing. A merged pull request deletes its own branch, and only the
-newest three builds are kept.
+The branches follow NetShell's rules, minus the two that only build. `stable` is the only branch
+there is, and it takes a pull request with the `apk` check green. A merged pull request deletes its
+own branch, and only the newest three builds are kept.
 
 ## Signing
 
