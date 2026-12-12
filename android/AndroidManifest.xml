@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.netshell.netconnect"
-    android:versionCode="2"
-    android:versionName="1.1.0">
+    android:versionCode="3"
+    android:versionName="1.2.0">
 
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
   <uses-permission android:name="android.permission.INTERNET" />
+
+  <!-- The QR scanner opens the camera, and only while it is on screen. A phone without a
+       camera still installs the app: the search and the address field are both still there. -->
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
 
   <!-- The page comes from NetShell on the local network over plain HTTP, which Android blocks by
        default from API 28 on. It is a paired, LAN-only link, so cleartext is allowed on purpose. -->
@@ -36,6 +41,13 @@
         <data android:scheme="netconnect" android:host="pair" />
       </intent-filter>
     </activity>
+
+    <!-- Scans the QR code the computer draws, so nobody types an address. Camera frames only;
+         the answer is the text of the code. -->
+    <activity
+        android:name=".QrScanActivity"
+        android:exported="false"
+        android:screenOrientation="portrait" />
 
     <!-- Phone notifications reach the computer through this, once the user grants notification
          access. The binding permission is what keeps any other app from starting it. -->
