@@ -1,4 +1,4 @@
-package com.netshell.netconnect;
+package com.netstar.remote;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -14,16 +14,15 @@ import java.util.Map;
 import org.json.JSONObject;
 
 /**
- * Finds NetShell on this Wi-Fi without an address typed in.
+ * Finds NetStar Shell on this Wi-Fi without an address typed in.
  *
  * The computer answers one small UDP probe on port 8786 with its name and web port (see
- * electron/netshell-connect.js in the NetShell repository). Nothing secret travels: the pairing code
- * is still needed, and the page asks for it. A network that drops broadcasts simply finds nothing,
- * which is why the address field stays on the setup screen.
+ * electron/netstar-remote.js in the NetStar Shell repository). Nothing secret travels. A network that
+ * drops broadcasts simply finds nothing, so the scan is repeated while the app waits.
  */
 public final class Discovery {
   static final int PORT = 8786;
-  private static final String PROBE = "NETSHELL-CONNECT/1";
+  private static final String PROBE = "NETSTAR-REMOTE/1";
   private static final int WAIT_MS = 2500;
 
   /** One computer that answered, and the address it answered from. */
@@ -105,7 +104,7 @@ public final class Discovery {
       String text = new String(packet.getData(), 0, packet.getLength(), "UTF-8").trim();
       if (!text.startsWith("{")) return null;
       JSONObject answer = new JSONObject(text);
-      if (!"netshell-connect".equals(answer.optString("t"))) return null;
+      if (!"netstar-remote".equals(answer.optString("t"))) return null;
       int port = answer.optInt("port", 8787);
       String host = packet.getAddress().getHostAddress();
       String name = answer.optString("name", "").trim();

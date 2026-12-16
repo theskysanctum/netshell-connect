@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NetShell on this network is plain HTTP, and the address is whatever the phone is pointed at, so
+<!-- NetStar Shell on this network is plain HTTP, and the address is whatever the phone is pointed at, so
      cleartext is permitted for this app alone. No other app is affected. -->
 <network-security-config>
   <base-config cleartextTrafficPermitted="true" />
