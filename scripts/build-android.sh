@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds the NetConnect Android app with the SDK's own tools, no Gradle: aapt2 for resources and the
+# Builds the NetStar Remote Android app with the SDK's own tools, no Gradle: aapt2 for resources and the
 # manifest, javac for the sources, d8 for the dex, zipalign and apksigner for the finished APK.
 #
-# The APK lands in android/netconnect.apk, where the release workflow picks it up.
+# The APK lands in android/netstar-remote.apk, where the release workflow picks it up.
 #
 # The SDK is looked for in ANDROID_HOME, ANDROID_SDK_ROOT, then the usual per-user location that
 # Android Studio and sdkmanager install into.
@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${LOCALAPPDATA:-$HOME/AppData/Local}/Android/Sdk}}"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 OUT="android/build"
-APK="android/netconnect.apk"
+APK="android/netstar-remote.apk"
 
 # The newest installed build-tools: the d8 in 34 cannot read what a current javac emits.
 BT=""
@@ -45,7 +45,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
 # Icon bitmaps for the app, from the same art as the page's own icons.
-node scripts/netconnect-icons.js > /dev/null
+node scripts/netstar-remote-icons.js > /dev/null
 
 echo "resources"
 "$BT/aapt2$EXE" compile --dir android/res -o "$OUT/res.zip"
@@ -59,24 +59,25 @@ echo "resources"
   "$OUT/res.zip"
 
 echo "java"
-# The QR reader is a jar beside the sources, so the class path carries android/libs. The
-# separator belongs to the system, and the build runs on Windows and on Linux.
+# Any jar beside the sources is on the class path, and its classes go into the dex too. The
+# directory is empty now that the QR reader is gone, so both lists stay empty when no jar is there.
 SEP=":"
 if [ -n "$EXE" ]; then SEP=";"; fi
 JARS=""
+D8_JARS=""
 for jar in android/libs/*.jar; do
   [ -e "$jar" ] || continue
   JARS="$JARS$SEP$jar"
+  D8_JARS="$D8_JARS $jar"
 done
 # shellcheck disable=SC2046
 javac -nowarn -Xlint:-options -source 11 -target 11 -classpath "$PLATFORM$JARS" -d "$OUT/classes" \
   $(find android/src "$OUT/gen" -name '*.java')
 
 echo "dex"
-# The jars are inputs, not just a class path: their own classes have to be in the dex too.
-# shellcheck disable=SC2046
+# shellcheck disable=SC2086
 java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --lib "$PLATFORM" --min-api 24 --output "$OUT/dex" \
-  $(find "$OUT/classes" -name '*.class') android/libs/*.jar
+  $(find "$OUT/classes" -name '*.class') $D8_JARS
 
 echo "package"
 cp "$OUT/base.apk" "$OUT/unsigned.apk"
@@ -91,7 +92,7 @@ if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -noprompt \
     -keystore "$KEYSTORE" -storepass android -keypass android \
     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=NetConnect, O=NetShell" > /dev/null 2>&1
+    -dname "CN=NetStar Remote, O=NetStar Shell" > /dev/null 2>&1
   echo "made $KEYSTORE"
 fi
 

@@ -1,4 +1,4 @@
-package com.netshell.netconnect;
+package com.netstar.remote;
 
 // Forwards this phone's notifications to the paired computer on its own, one small HTTP request each,
 // so they still arrive while the app is in the background or closed. Android binds this service
@@ -35,7 +35,7 @@ public class NotificationRelay extends NotificationListenerService {
     if (posted == null) return;
 
     String pkg = posted.getPackageName();
-    // NetConnect's own notifications and anything still on screen (music, calls) would loop or chatter.
+    // NetStar Remote's own notifications and anything still on screen (music, calls) would loop or chatter.
     if (pkg == null || pkg.equals(getPackageName()) || posted.isOngoing()) return;
 
     Notification notification = posted.getNotification();

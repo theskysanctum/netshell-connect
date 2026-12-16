@@ -1,16 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">NetConnect</string>
-  <string name="setup_title">NetConnect</string>
-  <string name="setup_hint">Find the computer on this Wi-Fi, scan the code it shows, or type its address.</string>
-  <string name="find_computer">Find my computer</string>
-  <string name="scan_qr">Scan the QR code</string>
-  <string name="type_address">Type the address instead</string>
-  <string name="looking">Looking for NetShell on this Wi-Fi…</string>
-  <string name="no_computers">No computer answered. Check that NetShell is running on the same Wi-Fi, then try again.</string>
-  <string name="not_a_code">That code is not a NetShell code. Try the one in Settings → Devices.</string>
-  <string name="scan_hint">Point the camera at the QR code on the computer</string>
-  <string name="connect">Connect</string>
-  <string name="unreachable">Could not reach the computer. Check the address, and that NetShell is running on the same Wi-Fi.</string>
-  <string name="default_address">http://192.168.4.104:8787/</string>
+  <string name="app_name">NetStar Remote</string>
+  <string name="searching">Looking for NetStar Shell…</string>
+  <string name="searching_hint">Keep this phone on the same Wi-Fi as the computer.</string>
 </resources>

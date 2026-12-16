@@ -35,7 +35,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # The build script runs NetShell's icon generator with node before it compiles resources.
+      # The build script runs NetStar Remote's icon generator with node before it compiles resources.
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -72,29 +72,30 @@ jobs:
         run: bash scripts/build-android.sh
 
       # An APK that compiled but came out wrong must not become the download on the releases page,
-      # and a missing file must not read as a green run. A real build is a few hundred KB; anything
-      # far below that is a stub or a half-written file, so the build stops here instead.
+      # and a missing file must not read as a green run. With the QR reader gone, a real build is
+      # about 25 KB; anything far below that is a stub or a half-written file, so the build stops
+      # here instead.
       - name: Check the APK
         shell: bash
         run: |
           set -euo pipefail
-          apk='android/netconnect.apk'
+          apk='android/netstar-remote.apk'
           if [ ! -f "$apk" ]; then
             echo 'The build produced no APK, so there is nothing to release.' >&2
             exit 1
           fi
           bytes=$(stat -c %s "$apk")
-          echo "netconnect.apk: $((bytes / 1024)) KB"
-          if [ "$bytes" -lt 100000 ]; then
-            echo "The APK is only $bytes bytes, far under the 100 KB a real build weighs. Refusing to publish it." >&2
+          echo "netstar-remote.apk: $((bytes / 1024)) KB"
+          if [ "$bytes" -lt 15000 ]; then
+            echo "The APK is only $bytes bytes, far under the 15 KB a real build weighs. Refusing to publish it." >&2
             exit 1
           fi
 
       - name: Keep the APK
         uses: actions/upload-artifact@v4
         with:
-          name: netconnect
-          path: android/netconnect.apk
+          name: netstar-remote
+          path: android/netstar-remote.apk
 
       # Only stable publishes. A push to nightly or staging stops after the check above: it has
       # proved the app compiles from that branch, and that is all those branches are for.
@@ -103,13 +104,13 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.run_number }}
-          name: NetShell Connect build ${{ github.run_number }}
+          name: NetStar Remote build ${{ github.run_number }}
           body: |
-            The NetShell Connect app, built from ${{ github.sha }} on ${{ github.ref_name }}.
+            The NetStar Remote app, built from ${{ github.sha }} on ${{ github.ref_name }}.
 
-            Install it on the phone, then open Settings → Devices in NetShell and pair with the code
+            Install it on the phone, then open Settings → Devices in NetStar Shell and pair with the code
             the computer shows there.
-          files: android/netconnect.apk
+          files: android/netstar-remote.apk
           fail_on_unmatched_files: true
 
       # Every build is an APK download, and one per commit would fill the releases page with builds
