@@ -72,8 +72,9 @@ jobs:
         run: bash scripts/build-android.sh
 
       # An APK that compiled but came out wrong must not become the download on the releases page,
-      # and a missing file must not read as a green run. A real build is a few hundred KB; anything
-      # far below that is a stub or a half-written file, so the build stops here instead.
+      # and a missing file must not read as a green run. With the QR reader gone, a real build is
+      # about 25 KB; anything far below that is a stub or a half-written file, so the build stops
+      # here instead.
       - name: Check the APK
         shell: bash
         run: |
@@ -85,8 +86,8 @@ jobs:
           fi
           bytes=$(stat -c %s "$apk")
           echo "netstar-remote.apk: $((bytes / 1024)) KB"
-          if [ "$bytes" -lt 100000 ]; then
-            echo "The APK is only $bytes bytes, far under the 100 KB a real build weighs. Refusing to publish it." >&2
+          if [ "$bytes" -lt 15000 ]; then
+            echo "The APK is only $bytes bytes, far under the 15 KB a real build weighs. Refusing to publish it." >&2
             exit 1
           fi
 
