@@ -85,19 +85,22 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 (cd "$OUT/dex" && jar uf ../unsigned.apk .)
 "$BT/zipalign$EXE" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
-# One key, kept beside the project so a rebuild installs over the previous app instead of beside it.
-# It is the throwaway debug key, not a secret: see the README.
-KEYSTORE="android/debug.keystore"
-if [ ! -f "$KEYSTORE" ]; then
-  keytool -genkeypair -noprompt \
-    -keystore "$KEYSTORE" -storepass android -keypass android \
-    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=NetStar Remote, O=NetStar Shell" > /dev/null 2>&1
-  echo "made $KEYSTORE"
+# Release signing: the keystore stays outside the repository and CI gets it from GitHub Secrets.
+# The build stops if any signing value is missing instead of falling back to a debug key.
+: "${NETSTAR_REMOTE_KEYSTORE:?Set NETSTAR_REMOTE_KEYSTORE to the release keystore file.}"
+: "${NETSTAR_REMOTE_KEYSTORE_PASSWORD:?Set NETSTAR_REMOTE_KEYSTORE_PASSWORD to the keystore password.}"
+: "${NETSTAR_REMOTE_KEY_ALIAS:?Set NETSTAR_REMOTE_KEY_ALIAS to the key alias.}"
+: "${NETSTAR_REMOTE_KEY_PASSWORD:?Set NETSTAR_REMOTE_KEY_PASSWORD to the key password.}"
+if [ ! -f "$NETSTAR_REMOTE_KEYSTORE" ]; then
+  echo "Release keystore not found: $NETSTAR_REMOTE_KEYSTORE" >&2
+  exit 1
 fi
 
 java -jar "$BT/lib/apksigner.jar" sign \
-  --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+  --ks "$NETSTAR_REMOTE_KEYSTORE" \
+  --ks-pass "pass:$NETSTAR_REMOTE_KEYSTORE_PASSWORD" \
+  --key-pass "pass:$NETSTAR_REMOTE_KEY_PASSWORD" \
+  --ks-key-alias "$NETSTAR_REMOTE_KEY_ALIAS" \
   --out "$APK" "$OUT/aligned.apk"
 
 java -jar "$BT/lib/apksigner.jar" verify "$APK" > /dev/null

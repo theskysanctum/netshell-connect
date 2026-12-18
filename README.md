@@ -60,11 +60,11 @@ own branch, and only the newest three builds are kept.
 
 ## Signing
 
-`android/debug.keystore` is committed on purpose. It is the throwaway debug key (store and key
-password `android`), and committing it is what makes CI builds and local builds share one signature,
-so a new APK installs over the old one instead of demanding an uninstall first. It is not a secret
-and it proves nothing about who built the app — it is not a publisher identity, and this APK is not
-meant for a store.
+Release builds use a release key kept outside the repository. Local builds read
+`NETSTAR_REMOTE_KEYSTORE`, `NETSTAR_REMOTE_KEYSTORE_PASSWORD`, `NETSTAR_REMOTE_KEY_ALIAS` and
+`NETSTAR_REMOTE_KEY_PASSWORD`. CI reads the same values from GitHub Secrets. The build stops when a
+value is missing and never falls back to a debug key. Uninstall an older test-signed build once
+before installing the first release-signed build.
 
 ## Android apps
 
