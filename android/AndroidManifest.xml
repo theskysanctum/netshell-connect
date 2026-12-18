@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.netstar.remote"
-    android:versionCode="9"
-    android:versionName="1.4.3">
+    android:versionCode="10"
+    android:versionName="1.4.4">
 
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
   <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="com.netstar.launcher.permission.READ_PALETTE" />
 <!-- The page comes from NetStar Shell on the local network over plain HTTP, which Android blocks by
        default from API 28 on. It is a LAN-only link, so cleartext is allowed on purpose. -->
   <application

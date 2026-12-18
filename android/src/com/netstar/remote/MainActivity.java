@@ -51,6 +51,9 @@ public class MainActivity extends Activity {
   private static final int BACKGROUND = 0xFF0F1012;
   private static final int INK = 0xFFF2F3F5;
   private static final int MUTED = 0xFF9AA2AD;
+  private static final String LAUNCHER_SETTINGS = "content://com.netstar.launcher.settings";
+  private static final String METHOD_GET_PALETTE = "get_palette";
+  private static final String RESULT_PALETTE = "palette";
 
   private WebView web;
   // A scan runs on its own thread. It stays true while the scan is wanted, so the activity can stop
@@ -103,6 +106,21 @@ public class MainActivity extends Activity {
     if (!address.startsWith("http://") && !address.startsWith("https://")) address = "http://" + address;
     if (!address.endsWith("/")) address = address + "/";
     return address;
+  }
+
+  /** Reads the theme colour selected in NetStar Launcher, or an empty string when unavailable. */
+  private String launcherPalette() {
+    try {
+      Bundle result =
+          getContentResolver().call(Uri.parse(LAUNCHER_SETTINGS), METHOD_GET_PALETTE, null, null);
+      if (result != null) {
+        String hex = result.getString(RESULT_PALETTE, "");
+        if (hex != null && hex.matches("^#[0-9a-fA-F]{6}$")) return hex.toLowerCase();
+      }
+    } catch (Exception ignored) {
+      // Launcher is not installed or is an older version.
+    }
+    return "";
   }
 
   /** Looks for NetStar Shell on this Wi-Fi and opens the first computer that answers. */
@@ -216,6 +234,11 @@ public class MainActivity extends Activity {
 
   /** What the page may ask the app itself for. Runs off the UI thread, so UI work is posted. */
   public class Bridge {
+    @JavascriptInterface
+    public String getPalette() {
+      return launcherPalette();
+    }
+
     @JavascriptInterface
     public boolean notificationsEnabled() {
       String enabled = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
@@ -371,7 +394,10 @@ public class MainActivity extends Activity {
     super.onResume();
     // Coming back from the notification-access screen, the page is asked to show the new state.
     if (web != null) {
-      web.evaluateJavascript("window.netstarRemoteRenderNotifications&&window.netstarRemoteRenderNotifications()", null);
+      web.evaluateJavascript(
+          "window.netstarRemoteRenderNotifications&&window.netstarRemoteRenderNotifications();"
+              + "window.netstarRemoteApplyTheme&&window.netstarRemoteApplyTheme()",
+          null);
     }
   }
 
