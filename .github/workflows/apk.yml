@@ -67,8 +67,25 @@ jobs:
           echo "SDK: $sdk"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
 
+      - name: Prepare the release keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NETSTAR_REMOTE_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo 'The NETSTAR_REMOTE_KEYSTORE_BASE64 secret is required.' >&2
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/netstar-remote.keystore"
+          echo "NETSTAR_REMOTE_KEYSTORE=$RUNNER_TEMP/netstar-remote.keystore" >> "$GITHUB_ENV"
+
       - name: Build the app
         shell: bash
+        env:
+          NETSTAR_REMOTE_KEYSTORE_PASSWORD: ${{ secrets.NETSTAR_REMOTE_KEYSTORE_PASSWORD }}
+          NETSTAR_REMOTE_KEY_ALIAS: ${{ secrets.NETSTAR_REMOTE_KEY_ALIAS }}
+          NETSTAR_REMOTE_KEY_PASSWORD: ${{ secrets.NETSTAR_REMOTE_KEY_PASSWORD }}
         run: bash scripts/build-android.sh
 
       # An APK that compiled but came out wrong must not become the download on the releases page,
