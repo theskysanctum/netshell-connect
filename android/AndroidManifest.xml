@@ -1,39 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.netstar.remote"
-    android:versionCode="8"
-    android:versionName="1.4.2">
+    android:versionCode="9"
+    android:versionName="1.4.3">
 
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
   <uses-permission android:name="android.permission.INTERNET" />
-
-  <!-- The page comes from NetStar Shell on the local network over plain HTTP, which Android blocks by
+<!-- The page comes from NetStar Shell on the local network over plain HTTP, which Android blocks by
        default from API 28 on. It is a LAN-only link, so cleartext is allowed on purpose. -->
   <application
       android:label="@string/app_name"
       android:icon="@mipmap/ic_launcher"
       android:usesCleartextTraffic="true"
-      android:networkSecurityConfig="@xml/network_security_config"
+android:networkSecurityConfig="@xml/network_security_config"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
+    <!-- Extension entry only: no MAIN/LAUNCHER filter, so the default Android app drawer does
+         not show Remote. NetStar Launcher opens it from the NetStar banner menu. -->
     <activity
         android:name=".MainActivity"
         android:exported="true"
         android:launchMode="singleTask"
-        android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
         android:windowSoftInputMode="adjustResize">
       <intent-filter>
-        <action android:name="android.intent.action.MAIN" />
-        <category android:name="android.intent.category.LAUNCHER" />
+        <action android:name="com.netstar.action.EXTENSION" />
+        <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
 
-      <!-- The QR code on the computer can still open the app straight on that computer. The
+      <meta-data
+          android:name="com.netstar.extension.ID"
+          android:value="remote" />
+      <meta-data
+          android:name="com.netstar.extension.TITLE"
+          android:value="Remote" />
+      <meta-data
+          android:name="com.netstar.extension.UPDATE_REPO"
+          android:value="theskysanctum/netstar-remote" />
+      <meta-data
+          android:name="com.netstar.extension.UPDATE_ASSET"
+          android:value="netstar-remote.apk" />
+
+<!-- The QR code on the computer can still open the app straight on that computer. The
            address is all the app needs: there is no code to enter. -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
-        <category android:name="android.intent.category.BROWSABLE" />
+        <category
+android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="netstar-remote" android:host="pair" />
       </intent-filter>
     </activity>
@@ -41,7 +56,7 @@
     <!-- Phone notifications reach the computer through this, once the user grants notification
          access. The binding permission is what keeps any other app from starting it. -->
     <service
-        android:name=".NotificationRelay"
+android:name=".NotificationRelay"
         android:exported="true"
         android:label="@string/app_name"
         android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
@@ -49,5 +64,5 @@
         <action android:name="android.service.notification.NotificationListenerService" />
       </intent-filter>
     </service>
-  </application>
+</application>
 </manifest>
